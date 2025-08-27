@@ -15,6 +15,6 @@ jobs:
     steps:
       - name: Trigger Price Update
         run: |
-          curl -X POST "${{ secrets.DEPLOY_URL }}/api/update-prices" \
+          curl -X POST "${{ secrets.https://studio.firebase.google.com/studio-3900459736}}/api/update-prices" \
           -H "Content-Type: application/json" \
           -H "x-update-secret: ${{ secrets.UPDATE_SECRET }}"
