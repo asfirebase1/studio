@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, MapPin, TrendingDown, TrendingUp, ArrowRight } from "lucide-react";
 import { ScrollArea } from '@/components/ui/scroll-area';
 
-type AnomalyData = Record<string, FlagAnomalousDataOutput>;
+type AnomalyData = Record<string, { isAnomalous: boolean; deviationPercentage?: number }>;
 
 interface DashboardProps {
   initialData: StateData[];
@@ -29,29 +29,36 @@ const Dashboard: FC<DashboardProps> = ({ initialData }) => {
   useEffect(() => {
     const detectAnomalies = async () => {
       setIsLoadingAnomalies(true);
-      const anomalyChecks = initialData.map(async (state) => {
-        if (state.prices.length < 2) {
-          return { stateId: state.id, result: { isAnomalous: false } };
-        }
-        const latestPrice = state.prices[0].price;
-        const recentPrices = state.prices.slice(1, 5).map(p => p.price);
-        try {
-          const result = await flagAnomalousData({ latestPrice, recentPrices });
-          return { stateId: state.id, result };
-        } catch (error) {
-          console.error(`Error flagging data for ${state.name}:`, error);
-          return { stateId: state.id, result: { isAnomalous: false, deviationPercentage: 0 } };
-        }
-      });
+      
+      const statesToProcess = initialData
+        .filter(state => state.prices.length >= 2)
+        .map(state => ({
+            id: state.id,
+            latestPrice: state.prices[0].price,
+            recentPrices: state.prices.slice(1, 5).map(p => p.price),
+        }));
 
-      const results = await Promise.all(anomalyChecks);
-      const newAnomalyData = results.reduce((acc, { stateId, result }) => {
-        acc[stateId] = result;
-        return acc;
-      }, {} as AnomalyData);
+      try {
+        const result = await flagAnomalousData({ states: statesToProcess });
+        
+        const newAnomalyData = initialData.reduce((acc, state) => {
+          const anomalyResult = result.results.find(r => r.id === state.id);
+          acc[state.id] = anomalyResult || { isAnomalous: false, deviationPercentage: 0 };
+          return acc;
+        }, {} as AnomalyData);
 
-      setAnomalyData(newAnomalyData);
-      setIsLoadingAnomalies(false);
+        setAnomalyData(newAnomalyData);
+      } catch (error) {
+        console.error('Error flagging anomaly data:', error);
+        // In case of a bulk API error, mark all as normal
+        const newAnomalyData = initialData.reduce((acc, state) => {
+          acc[state.id] = { isAnomalous: false, deviationPercentage: 0 };
+          return acc;
+        }, {} as AnomalyData);
+        setAnomalyData(newAnomalyData);
+      } finally {
+        setIsLoadingAnomalies(false);
+      }
     };
 
     if (initialData.length > 0) {
