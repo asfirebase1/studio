@@ -1,0 +1,20 @@
+# .github/workflows/update-prices.yml
+name: Update Diesel Prices
+
+on:
+  schedule:
+    # This runs at 8:30 AM UTC, which is 2:00 PM in India Standard Time (IST).
+    # You can use a cron calculator like https://crontab.guru/ to adjust the time.
+    - cron: '30 8 * * *'
+  # This allows you to run the workflow manually from the GitHub Actions tab.
+  workflow_dispatch:
+
+jobs:
+  update-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Price Update
+        run: |
+          curl -X POST "${{ secrets.DEPLOY_URL }}/api/update-prices" \
+          -H "Content-Type: application/json" \
+          -H "x-update-secret: ${{ secrets.UPDATE_SECRET }}"
