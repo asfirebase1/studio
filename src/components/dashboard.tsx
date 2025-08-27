@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import { useState, useEffect, useMemo } from 'react';
-import type { CityData, PriceRecord } from '@/types';
+import type { StateData, PriceRecord } from '@/types';
 import { flagAnomalousData, type FlagAnomalousDataOutput } from '@/ai/flows/flag-anomalous-data';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,40 +12,41 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, MapPin, TrendingDown, TrendingUp, ArrowRight } from "lucide-react";
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 type AnomalyData = Record<string, FlagAnomalousDataOutput>;
 
 interface DashboardProps {
-  initialData: CityData[];
+  initialData: StateData[];
 }
 
 const Dashboard: FC<DashboardProps> = ({ initialData }) => {
-  const allCityIds = useMemo(() => initialData.map(c => c.id), [initialData]);
-  const [selectedCityIds, setSelectedCityIds] = useState<string[]>(() => allCityIds.slice(0, 4));
+  const allStateIds = useMemo(() => initialData.map(s => s.id), [initialData]);
+  const [selectedStateIds, setSelectedStateIds] = useState<string[]>(() => allStateIds.slice(0, 5));
   const [anomalyData, setAnomalyData] = useState<AnomalyData>({});
   const [isLoadingAnomalies, setIsLoadingAnomalies] = useState(true);
 
   useEffect(() => {
     const detectAnomalies = async () => {
       setIsLoadingAnomalies(true);
-      const anomalyChecks = initialData.map(async (city) => {
-        if (city.prices.length < 2) {
-          return { cityId: city.id, result: { isAnomalous: false } };
+      const anomalyChecks = initialData.map(async (state) => {
+        if (state.prices.length < 2) {
+          return { stateId: state.id, result: { isAnomalous: false } };
         }
-        const latestPrice = city.prices[0].price;
-        const recentPrices = city.prices.slice(1, 5).map(p => p.price);
+        const latestPrice = state.prices[0].price;
+        const recentPrices = state.prices.slice(1, 5).map(p => p.price);
         try {
           const result = await flagAnomalousData({ latestPrice, recentPrices });
-          return { cityId: city.id, result };
+          return { stateId: state.id, result };
         } catch (error) {
-          console.error(`Error flagging data for ${city.name}:`, error);
-          return { cityId: city.id, result: { isAnomalous: false, deviationPercentage: 0 } };
+          console.error(`Error flagging data for ${state.name}:`, error);
+          return { stateId: state.id, result: { isAnomalous: false, deviationPercentage: 0 } };
         }
       });
 
       const results = await Promise.all(anomalyChecks);
-      const newAnomalyData = results.reduce((acc, { cityId, result }) => {
-        acc[cityId] = result;
+      const newAnomalyData = results.reduce((acc, { stateId, result }) => {
+        acc[stateId] = result;
         return acc;
       }, {} as AnomalyData);
 
@@ -58,15 +59,15 @@ const Dashboard: FC<DashboardProps> = ({ initialData }) => {
     }
   }, [initialData]);
 
-  const handleCitySelection = (cityId: string, checked: boolean) => {
-    setSelectedCityIds(prev =>
-      checked ? [...prev, cityId] : prev.filter(id => id !== cityId)
+  const handleStateSelection = (stateId: string, checked: boolean) => {
+    setSelectedStateIds(prev =>
+      checked ? [...prev, stateId] : prev.filter(id => id !== stateId)
     );
   };
 
   const filteredData = useMemo(() => {
-    return initialData.filter(city => selectedCityIds.includes(city.id));
-  }, [initialData, selectedCityIds]);
+    return initialData.filter(state => selectedStateIds.includes(state.id));
+  }, [initialData, selectedStateIds]);
 
   const getPriceChange = (prices: PriceRecord[]) => {
     if (prices.length < 2) return { change: 0, percentage: 0 };
@@ -83,22 +84,26 @@ const Dashboard: FC<DashboardProps> = ({ initialData }) => {
         <div className="lg:col-span-1">
           <Card className="shadow-lg">
             <CardHeader>
-              <CardTitle>Select Cities</CardTitle>
-              <CardDescription>Choose cities to track.</CardDescription>
+              <CardTitle>Select States</CardTitle>
+              <CardDescription>Choose states to track.</CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-4">
-              {initialData.map(city => (
-                <div key={city.id} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={city.id}
-                    checked={selectedCityIds.includes(city.id)}
-                    onCheckedChange={(checked) => handleCitySelection(city.id, !!checked)}
-                  />
-                  <Label htmlFor={city.id} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer">
-                    {city.name}
-                  </Label>
+            <CardContent>
+              <ScrollArea className="h-96 pr-4">
+                <div className="grid gap-4">
+                  {initialData.map(state => (
+                    <div key={state.id} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={state.id}
+                        checked={selectedStateIds.includes(state.id)}
+                        onCheckedChange={(checked) => handleStateSelection(state.id, !!checked)}
+                      />
+                      <Label htmlFor={state.id} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer">
+                        {state.name}
+                      </Label>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </ScrollArea>
             </CardContent>
           </Card>
         </div>
@@ -107,13 +112,13 @@ const Dashboard: FC<DashboardProps> = ({ initialData }) => {
           <Card className="shadow-lg">
             <CardHeader>
               <CardTitle>Diesel Prices Overview</CardTitle>
-              <CardDescription>Latest prices and anomaly detection for selected cities.</CardDescription>
+              <CardDescription>Latest prices and anomaly detection for selected states.</CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>City</TableHead>
+                    <TableHead>State</TableHead>
                     <TableHead className="text-right">Current Price (₹)</TableHead>
                     <TableHead className="text-right">Change</TableHead>
                     <TableHead className="text-center">Status</TableHead>
@@ -121,7 +126,7 @@ const Dashboard: FC<DashboardProps> = ({ initialData }) => {
                 </TableHeader>
                 <TableBody>
                   {isLoadingAnomalies ? (
-                    Array.from({ length: selectedCityIds.length || 4 }).map((_, i) => (
+                    Array.from({ length: selectedStateIds.length || 5 }).map((_, i) => (
                       <TableRow key={i}>
                         <TableCell><Skeleton className="h-5 w-24" /></TableCell>
                         <TableCell><Skeleton className="h-5 w-20 ml-auto" /></TableCell>
@@ -130,18 +135,18 @@ const Dashboard: FC<DashboardProps> = ({ initialData }) => {
                       </TableRow>
                     ))
                   ) : filteredData.length > 0 ? (
-                    filteredData.map(city => {
-                      const { change } = getPriceChange(city.prices);
-                      const anomaly = anomalyData[city.id];
+                    filteredData.map(state => {
+                      const { change } = getPriceChange(state.prices);
+                      const anomaly = anomalyData[state.id];
                       return (
-                        <TableRow key={city.id}>
+                        <TableRow key={state.id}>
                           <TableCell className="font-medium">
                             <div className="flex items-center gap-2">
                               <MapPin className="h-4 w-4 text-muted-foreground" />
-                              {city.name}
+                              {state.name}
                             </div>
                           </TableCell>
-                          <TableCell className="text-right font-mono text-lg">{city.prices[0].price.toFixed(2)}</TableCell>
+                          <TableCell className="text-right font-mono text-lg">{state.prices[0].price.toFixed(2)}</TableCell>
                           <TableCell className="text-right">
                             <div className={`flex items-center justify-end gap-1 font-medium ${change > 0 ? 'text-red-500' : change < 0 ? 'text-green-600' : 'text-muted-foreground'}`}>
                               {change !== 0 && (change > 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />)}
@@ -172,7 +177,7 @@ const Dashboard: FC<DashboardProps> = ({ initialData }) => {
                   ) : (
                      <TableRow>
                         <TableCell colSpan={4} className="text-center h-24">
-                            No cities selected. Please choose a city to view its price data.
+                            No states selected. Please choose a state to view its price data.
                         </TableCell>
                     </TableRow>
                   )}

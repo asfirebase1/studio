@@ -3,8 +3,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'DieselPrice India',
-  description: 'Track current and historical diesel prices across major Indian cities.',
+  title: 'DieselPrice India - State-wise',
+  description: 'Track current and historical diesel prices across all Indian states.',
 };
 
 export default function RootLayout({

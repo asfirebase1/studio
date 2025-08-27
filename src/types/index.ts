@@ -3,7 +3,7 @@ export type PriceRecord = {
   price: number;
 };
 
-export type CityData = {
+export type StateData = {
   id: string;
   name: string;
   prices: PriceRecord[];

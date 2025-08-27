@@ -34,7 +34,7 @@ const prompt = ai.definePrompt({
   name: 'flagAnomalousDataPrompt',
   input: {schema: FlagAnomalousDataInputSchema},
   output: {schema: FlagAnomalousDataOutputSchema},
-  prompt: `You are a data quality monitor.  Your job is to determine if a given data point, the latest diesel price, is anomalous, based on recent price values.  An anomalous data point is one that deviates more than 2% from the average of the recent prices.
+  prompt: `You are a data quality monitor. Your job is to determine if a given data point, the latest diesel price for a state, is anomalous, based on recent price values.  An anomalous data point is one that deviates more than 2% from the average of the recent prices.
 
 Recent prices: {{recentPrices}}
 Latest price: {{latestPrice}}
