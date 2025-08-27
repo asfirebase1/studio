@@ -17,4 +17,4 @@ jobs:
         run: |
           curl -X POST "${{ secrets.https://studio.firebase.google.com/studio-3900459736}}/api/update-prices" \
           -H "Content-Type: application/json" \
-          -H "x-update-secret: ${{ secrets.UPDATE_SECRET }}"
+          -H "x-update-secret: ${{ secrets.your-super-secret-key}}"
